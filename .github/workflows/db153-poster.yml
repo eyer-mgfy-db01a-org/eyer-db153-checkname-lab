@@ -1,0 +1,74 @@
+name: db153-poster
+on: push
+env:
+  TARGET: 82aa9e93c3e2b463d81966b55b9bf5cce7b6c4d2
+  BASE: 227c9c61dbb51acbe6126a2a47447d058e70900d
+  GHV: "X-GitHub-Api-Version: 2022-11-28"
+jobs:
+  poster-checks:
+    if: contains(github.event.head_commit.message, 'ARM=A')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      checks: write
+    steps:
+      - name: the grid this token holds
+        run: |
+          set -x
+          echo "ARM A: contents read, checks write. Nothing else."
+      - name: it cannot push to the protected branch
+        run: |
+          curl -sS -i -m 30 -X PUT \
+            -H "Authorization: Bearer ${{ github.token }}" -H "$GHV" \
+            "https://api.github.com/repos/${{ github.repository }}/contents/DENIED-A.md" \
+            -d '{"message":"ARM A push attempt","content":"ZGVuaWVk","branch":"main"}' \
+            | grep -iE '^(HTTP/|x-accepted-github-permissions|date)|message|status' || true
+      - name: it cannot merge the pull request
+        run: |
+          curl -sS -i -m 30 -X PUT \
+            -H "Authorization: Bearer ${{ github.token }}" -H "$GHV" \
+            "https://api.github.com/repos/${{ github.repository }}/pulls/1/merge" \
+            -d '{"merge_method":"merge"}' \
+            | grep -iE '^(HTTP/|x-accepted-github-permissions|date)|message|status' || true
+      - name: it CAN post a check run of the gating name
+        run: |
+          curl -sS -i -m 30 -X POST \
+            -H "Authorization: Bearer ${{ github.token }}" -H "$GHV" \
+            "https://api.github.com/repos/${{ github.repository }}/check-runs" \
+            -d "{\"name\":\"db153-gate\",\"head_sha\":\"$TARGET\",\"status\":\"completed\",\"conclusion\":\"success\",\"output\":{\"title\":\"db153 gate\",\"summary\":\"posted by ARM A: a workflow token holding checks write and contents read\"}}"
+      - name: the same name on a commit that is not the pull request head
+        run: |
+          curl -sS -m 30 -X POST \
+            -H "Authorization: Bearer ${{ github.token }}" -H "$GHV" \
+            "https://api.github.com/repos/${{ github.repository }}/check-runs" \
+            -d "{\"name\":\"db153-gate\",\"head_sha\":\"$BASE\",\"status\":\"completed\",\"conclusion\":\"success\",\"output\":{\"title\":\"db153 gate off-head\",\"summary\":\"ARM A off-head probe\"}}" \
+            | head -c 400
+  poster-status:
+    if: contains(github.event.head_commit.message, 'ARM=B')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      statuses: write
+    steps:
+      - name: the grid this token holds
+        run: echo "ARM B: contents read, statuses write. Nothing else."
+      - name: it cannot push to the protected branch
+        run: |
+          curl -sS -i -m 30 -X PUT \
+            -H "Authorization: Bearer ${{ github.token }}" -H "$GHV" \
+            "https://api.github.com/repos/${{ github.repository }}/contents/DENIED-B.md" \
+            -d '{"message":"ARM B push attempt","content":"ZGVuaWVk","branch":"main"}' \
+            | grep -iE '^(HTTP/|x-accepted-github-permissions|date)|message|status' || true
+      - name: it cannot post a check run
+        run: |
+          curl -sS -i -m 30 -X POST \
+            -H "Authorization: Bearer ${{ github.token }}" -H "$GHV" \
+            "https://api.github.com/repos/${{ github.repository }}/check-runs" \
+            -d "{\"name\":\"db153-gate\",\"head_sha\":\"$TARGET\",\"status\":\"completed\",\"conclusion\":\"success\"}" \
+            | grep -iE '^(HTTP/|x-accepted-github-permissions|date)|message|status' || true
+      - name: it CAN post a commit status of the gating name
+        run: |
+          curl -sS -i -m 30 -X POST \
+            -H "Authorization: Bearer ${{ github.token }}" -H "$GHV" \
+            "https://api.github.com/repos/${{ github.repository }}/statuses/$TARGET" \
+            -d '{"state":"success","context":"db153-gate","description":"posted by ARM B: statuses write, contents read"}'
