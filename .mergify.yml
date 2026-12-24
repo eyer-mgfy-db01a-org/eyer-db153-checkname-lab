@@ -21,3 +21,11 @@ pull_request_rules:
     actions:
       label:
         add: [db153-mergify-matched]
+  - name: db153 status gate merge
+    conditions:
+      - "base~=^db153-(status|pin)base$"
+      - label=db153-merge
+      - "check-success=db153-statusgate"
+    actions:
+      merge:
+        method: merge
