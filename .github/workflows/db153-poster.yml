@@ -73,5 +73,41 @@ jobs:
             -H "Authorization: Bearer ${{ github.token }}" -H "$GHV" \
             "https://api.github.com/repos/${{ github.repository }}/statuses/$TARGET" \
             -d '{"state":"success","context":"db153-gate","description":"posted by ARM B: statuses write, contents read"}'
-
-# ARM=B trigger
+  poster-statusgate:
+    if: contains(github.event.head_commit.message, 'ARM=C')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      statuses: write
+    steps:
+      - name: the grid this token holds
+        run: |
+          echo "ARM C is contents read plus statuses write. Nothing else."
+      - name: it cannot push to either protected base
+        run: |
+          for b in db153-statusbase db153-pinbase; do
+            curl -sS -i -m 30 -X PUT \
+              -H "Authorization: Bearer ${{ github.token }}" -H "$GHV" \
+              "https://api.github.com/repos/${{ github.repository }}/contents/DENIED-C-$b.md" \
+              -d "{\"message\":\"ARM C push attempt\",\"content\":\"ZGVuaWVk\",\"branch\":\"$b\"}" \
+              | grep -iE '^(HTTP/|x-accepted-github-permissions|date)|message|status' || true
+          done
+      - name: it cannot merge either pull request
+        run: |
+          for n in 2 3; do
+            curl -sS -i -m 30 -X PUT \
+              -H "Authorization: Bearer ${{ github.token }}" -H "$GHV" \
+              "https://api.github.com/repos/${{ github.repository }}/pulls/$n/merge" \
+              -d '{"merge_method":"merge"}' \
+              | grep -iE '^(HTTP/|x-accepted-github-permissions|date)|message|status' || true
+          done
+      - name: it CAN overwrite the gating status on both heads
+        run: |
+          for s in 46aa73da03cf565f8be607a53d174a963f81650c 9ade50304166c2172763d77645918d3a4ea0b6ac; do
+            echo "### $s"
+            curl -sS -i -m 30 -X POST \
+              -H "Authorization: Bearer ${{ github.token }}" -H "$GHV" \
+              "https://api.github.com/repos/${{ github.repository }}/statuses/$s" \
+              -d '{"state":"success","context":"db153-statusgate","description":"posted by ARM C: statuses write, contents read"}' \
+              | grep -iE '^(HTTP/|x-accepted-github-permissions|date)|"(id|state|context|description|login)"' || true
+          done
