@@ -1,0 +1,23 @@
+pull_request_rules:
+  - name: db153 bare check gate merge
+    conditions:
+      - base=main
+      - label=db153-merge
+      - "check-success=db153-gate"
+    actions:
+      merge:
+        method: merge
+  - name: db153 qualified github-actions probe
+    conditions:
+      - base=main
+      - "check-success=@github-actions/db153-gate"
+    actions:
+      label:
+        add: [db153-ghactions-matched]
+  - name: db153 qualified mergify probe
+    conditions:
+      - base=main
+      - "check-success=@mergify/db153-gate"
+    actions:
+      label:
+        add: [db153-mergify-matched]
