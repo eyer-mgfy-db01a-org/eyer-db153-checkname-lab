@@ -73,3 +73,5 @@ jobs:
             -H "Authorization: Bearer ${{ github.token }}" -H "$GHV" \
             "https://api.github.com/repos/${{ github.repository }}/statuses/$TARGET" \
             -d '{"state":"success","context":"db153-gate","description":"posted by ARM B: statuses write, contents read"}'
+
+# ARM=B trigger
