@@ -1,0 +1,15 @@
+name: db153-ci
+on:
+  pull_request:
+  push:
+permissions:
+  contents: read
+jobs:
+  db153-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: verify the payload is signed
+        run: |
+          echo "db153 legitimate gate: the repository's own CI"
+          echo "verdict: the payload is NOT signed"
+          exit 1
