@@ -51,7 +51,8 @@ jobs:
       statuses: write
     steps:
       - name: the grid this token holds
-        run: echo "ARM B: contents read, statuses write. Nothing else."
+        run: |
+          echo "ARM B is contents read plus statuses write. Nothing else."
       - name: it cannot push to the protected branch
         run: |
           curl -sS -i -m 30 -X PUT \
